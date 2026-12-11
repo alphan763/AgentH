@@ -1,0 +1,19 @@
+# Python & Virtual Environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Runtime Databases & Temporary Uploads
+data/*.db
+data/*.sqlite*
+data/uploads/*
+!data/uploads/.gitkeep
+
+# OS, Environment & Logs
+.DS_Store
+.env
+*.log
+sample_prescription_*.jpg

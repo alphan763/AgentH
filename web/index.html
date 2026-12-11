@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentH — Local-First Clinical Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-title">AgentH</span>
+            <span class="privacy-badge">
+              <span class="status-dot"></span>
+              100% Local Edge Inference &bull; Zero Cloud Transmission
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="patient-select-wrap" for="patient-selector">
+          <span class="select-label">Active Patient</span>
+          <select id="patient-selector" class="patient-select" aria-label="Select patient"></select>
+        </label>
+
+        <nav class="tab-switcher" role="tablist" aria-label="Portal Mode">
+          <button id="tab-btn-patient" class="tab-btn active" role="tab" aria-selected="true" data-tab="patient">
+            Patient Portal
+          </button>
+          <button id="tab-btn-doctor" class="tab-btn" role="tab" aria-selected="false" data-tab="doctor">
+            Doctor EHR Dashboard
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: Patient Portal -->
+      <section id="panel-patient" class="portal-panel active" aria-labelledby="tab-btn-patient">
+        <div class="zen-card chat-layout">
+          <div id="patient-context-strip" class="context-strip">
+            <span class="context-loading">Loading patient context...</span>
+          </div>
+
+          <div id="chat-stream" class="chat-stream" aria-live="polite">
+            <div class="welcome-card">
+              <h2>Multimodal Symptom Intake &amp; Rx Safety Scanner</h2>
+              <p>
+                Describe how you are feeling or upload a medicine strip photo. Every response is checked locally against your SQLite EHR allergies, chronic conditions, and WHO/CDSCO drug monographs.
+              </p>
+            </div>
+          </div>
+
+          <div class="composer-area">
+            <div class="sample-chips" aria-label="Quick sample test prompts">
+              <span class="chips-label">Try sample:</span>
+              <button type="button" class="sample-chip" data-sample="headache">Headache &amp; fever</button>
+              <button type="button" class="sample-chip" data-sample="chest_pain">Chest pain</button>
+              <button type="button" class="sample-chip" data-sample="brufen">Scan Brufen 400</button>
+              <button type="button" class="sample-chip" data-sample="novamox">Scan Novamox 500</button>
+            </div>
+
+            <div id="image-preview-bar" class="image-preview-bar hidden">
+              <img id="image-preview-thumb" src="" alt="Attached medicine preview" />
+              <div class="preview-meta">
+                <span id="image-preview-name" class="preview-name"></span>
+                <span class="preview-hint">Ready for local VLM extraction</span>
+              </div>
+              <button type="button" id="clear-image-btn" class="clear-image-btn" title="Remove attachment">&times;</button>
+            </div>
+
+            <form id="chat-form" class="composer-box">
+              <div id="drop-zone" class="drop-zone">
+                <input id="image-input" type="file" accept="image/*" hidden />
+                <button type="button" id="attach-btn" class="attach-btn" title="Attach medicine or prescription photo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  <span>Attach Rx</span>
+                </button>
+                <textarea
+                  id="message-input"
+                  rows="1"
+                  placeholder="Describe your symptoms, or drop a medicine photo here..."
+                  required
+                ></textarea>
+                <button type="submit" id="send-btn" class="send-btn">
+                  Send
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Doctor Longitudinal EHR Dashboard -->
+      <section id="panel-doctor" class="portal-panel" aria-labelledby="tab-btn-doctor">
+        <div class="ehr-header-bar">
+          <div>
+            <h1 id="ehr-patient-title" class="ehr-title">Patient Longitudinal Record</h1>
+            <p id="ehr-patient-subtitle" class="ehr-subtitle">Synchronized with SQLite EHR &amp; Patient-Isolated RAG Engine B</p>
+          </div>
+          <div class="ehr-actions">
+            <span id="ehr-sync-badge" class="sync-badge">Synced</span>
+            <button type="button" id="refresh-ehr-btn" class="refresh-btn">Refresh EHR</button>
+          </div>
+        </div>
+
+        <div class="ehr-grid">
+          <!-- Demographics & Chronic Conditions -->
+          <article class="zen-card ehr-card">
+            <h2 class="card-heading">Demographics &amp; Chronic Conditions</h2>
+            <div id="ehr-demographics" class="demographics-grid"></div>
+            <div class="sub-section">
+              <h3 class="sub-heading">Chronic Conditions</h3>
+              <div id="ehr-conditions" class="tag-list"></div>
+            </div>
+          </article>
+
+          <!-- Documented Allergies -->
+          <article class="zen-card ehr-card">
+            <h2 class="card-heading">Documented Allergies</h2>
+            <div id="ehr-allergies" class="allergy-list"></div>
+          </article>
+
+          <!-- Active Medications Table -->
+          <article class="zen-card ehr-card ehr-span-2">
+            <h2 class="card-heading">Active Medications (SQL EHR)</h2>
+            <div class="table-scroll">
+              <table class="ehr-table">
+                <thead>
+                  <tr>
+                    <th>Drug Name</th>
+                    <th>Active Salt</th>
+                    <th>Dosage Schedule</th>
+                    <th>Status</th>
+                    <th>Prescribed Date</th>
+                  </tr>
+                </thead>
+                <tbody id="ehr-meds-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Longitudinal Clinical Notes -->
+          <article class="zen-card ehr-card ehr-span-2">
+            <h2 class="card-heading">Longitudinal Clinical Notes (RAG Engine B — Patient Isolated)</h2>
+            <div id="ehr-notes-list" class="notes-list"></div>
+          </article>
+
+          <!-- AI-Generated Triage SOAP Encounters -->
+          <article class="zen-card ehr-card ehr-span-2">
+            <div class="card-heading-row">
+              <h2 class="card-heading">AI-Generated Triage SOAP Encounters</h2>
+              <span class="sub-meta">Live from SQLite <code>triage_encounters</code></span>
+            </div>
+            <div id="ehr-soap-list" class="soap-list"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
